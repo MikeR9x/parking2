@@ -6,7 +6,6 @@ import {
   doc, setDoc, getDoc
 } from './firebase_config.js';
 
-// ── Hide loading screen ──────────────────────────────────────────────────────
 // Variable global para controlar el flujo
 let isRegistering = false; 
 
@@ -29,11 +28,11 @@ window.addEventListener('load', () => {
   });
 });
 
-// ── Tab switching ────────────────────────────────────────────────────────────
+// Tab switching
 document.addEventListener('DOMContentLoaded', () => {
-  const loginTab = document.getElementById('loginTab');
+  const loginTab    = document.getElementById('loginTab');
   const registerTab = document.getElementById('registerTab');
-  const loginForm = document.getElementById('loginForm');
+  const loginForm   = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
 
   loginTab.onclick = () => {
@@ -50,9 +49,9 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.classList.add('hidden');
   };
 
-  // Type buttons
+  // User type buttons
   const typeBtns = document.querySelectorAll('.type-btn');
-  const idField = document.getElementById('idField');
+  const idField  = document.getElementById('idField');
   typeBtns.forEach(btn => {
     btn.onclick = () => {
       typeBtns.forEach(b => b.classList.remove('active'));
@@ -65,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
   cargarTema();
 });
 
-// ── LOGIN ────────────────────────────────────────────────────────────────────
+// LOGIN
 window.login = async function () {
   const email = document.getElementById('loginEmail').value.trim();
   const pass  = document.getElementById('loginPassword').value;
@@ -75,7 +74,7 @@ window.login = async function () {
   if (!email || !pass) { showError(err, 'Completa todos los campos.'); return; }
 
   btn.innerHTML = '<span class="btn-spinner"></span>Entrando...';
-  btn.disabled = true;
+  btn.disabled  = true;
   err.style.display = 'none';
 
   try {
@@ -83,18 +82,19 @@ window.login = async function () {
     window.location.href = 'home.html';
   } catch (e) {
     const msgs = {
-      'auth/user-not-found': 'No existe una cuenta con ese correo.',
-      'auth/wrong-password': 'Contraseña incorrecta.',
-      'auth/invalid-email': 'Correo inválido.',
-      'auth/too-many-requests': 'Demasiados intentos. Intenta más tarde.',
+      'auth/user-not-found':   'No existe una cuenta con ese correo.',
+      'auth/wrong-password':   'Contraseña incorrecta.',
+      'auth/invalid-email':    'Correo inválido.',
+      'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+      'auth/too-many-requests':'Demasiados intentos. Intenta más tarde.',
     };
-    showError(err, msgs[e.code] || 'Error al iniciar sesión.');
+    showError(err, msgs[e.code] || `Error: ${e.code}`);
     btn.innerHTML = 'Entrar';
-    btn.disabled = false;
+    btn.disabled  = false;
   }
 };
 
-// ── REGISTER ─────────────────────────────────────────────────────────────────
+// REGISTER
 window.register = async function () {
   const nombre   = document.getElementById('regNombre').value.trim();
   const idInst   = document.getElementById('idField').value.trim();
@@ -102,7 +102,7 @@ window.register = async function () {
   const pass     = document.getElementById('regPass').value;
   const confirm  = document.getElementById('regConfirmPass').value;
   const vehiculo = document.getElementById('tipoVehiculo').value;
-  const color    = document.getElementById('vehColor')?.value.trim() || '';
+  const color    = document.getElementById('vehColor')?.value.trim()  || '';
   const placas   = document.getElementById('vehPlacas')?.value.trim() || '';
   const discap   = document.getElementById('regDiscapacidad').checked;
   const tipo     = document.querySelector('.type-btn.active')?.dataset.type || 'estudiante';
@@ -116,22 +116,23 @@ window.register = async function () {
   if (pass.length < 6)  { showError(err, 'La contraseña debe tener al menos 6 caracteres.'); return; }
 
   btn.innerHTML = '<span class="btn-spinner"></span>Creando cuenta...';
-  btn.disabled = true;
+  btn.disabled  = true;
   err.style.display = 'none';
-  // ACTIVAR BANDERA: Evita que onAuthStateChanged nos saque de aquí prematuramente
-  isRegistering = true;
 
   try {
+    // Bloquear el listener para que no redirija antes de que terminemos
+    isRegistering = true;
+
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
     const uid  = cred.user.uid;
 
-    // Save user profile to Firestore
+    // Guardar perfil completo en Firestore PRIMERO
     await setDoc(doc(db, 'usuarios', uid), {
       uid,
       nombre,
       idInstitucional: idInst,
       email,
-      tipo,           // estudiante | profesor | empleado
+      tipo,
       vehiculo,
       color,
       placas,
@@ -140,29 +141,32 @@ window.register = async function () {
       reservaActiva: null
     });
 
+    // Solo redirigir cuando el perfil ya está guardado
+    isRegistering = false;
     window.location.href = 'home.html';
+
   } catch (e) {
     isRegistering = false;
     const msgs = {
       'auth/email-already-in-use': 'Ya existe una cuenta con ese correo.',
-      'auth/invalid-email': 'Correo inválido.',
-      'auth/weak-password': 'Contraseña muy débil (mínimo 6 caracteres).',
+      'auth/invalid-email':        'Correo inválido.',
+      'auth/weak-password':        'Contraseña muy débil (mínimo 6 caracteres).',
     };
-    showError(err, msgs[e.code] || 'Error al crear cuenta.');
+    showError(err, msgs[e.code] || `Error: ${e.code}`);
     btn.innerHTML = 'Crear cuenta';
-    btn.disabled = false;
+    btn.disabled  = false;
   }
 };
 
-// ── HELPERS ──────────────────────────────────────────────────────────────────
+// Helpers
 function showError(el, msg) {
-  el.textContent = msg;
-  el.style.display = 'block';
+  el.textContent    = msg;
+  el.style.display  = 'block';
 }
 
 window.togglePassword = function (id, btn) {
-  const input = document.getElementById(id);
-  input.type  = input.type === 'password' ? 'text' : 'password';
+  const input   = document.getElementById(id);
+  input.type    = input.type === 'password' ? 'text' : 'password';
   btn.textContent = input.type === 'password' ? '👁' : '🙈';
 };
 

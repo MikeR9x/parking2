@@ -31,12 +31,12 @@
     </div>
 
     <!-- APARIENCIA -->
-    <p class="settings-section-title">Apariencia</p>
+    <p class="settings-section-title" data-i18n="section_appearance">Apariencia</p>
 
     <div class="setting-row">
       <div class="setting-row-left">
         <span class="setting-icon">🌓</span>
-        <label>Modo oscuro</label>
+        <label data-i18n="label_dark_mode">Modo oscuro</label>
       </div>
       <label class="toggle">
         <input type="checkbox" id="darkToggle">
@@ -47,7 +47,7 @@
     <div class="setting-row">
       <div class="setting-row-left">
         <span class="setting-icon">🔤</span>
-        <label>Tamaño de letra</label>
+        <label data-i18n="label_font_size">Tamaño de letra</label>
       </div>
       <select id="fontSize">
         <option value="small">Pequeño</option>
@@ -56,13 +56,24 @@
       </select>
     </div>
 
+    <div class="setting-row">
+      <div class="setting-row-left">
+        <span class="setting-icon">🌐</span>
+        <label>Idioma / Language</label>
+      </div>
+      <select id="langSelect">
+        <option value="es">🇲🇽 Español</option>
+        <option value="en">🇺🇸 English</option>
+      </select>
+    </div>
+
     <!-- NOTIFICACIONES -->
-    <p class="settings-section-title">Notificaciones</p>
+    <p class="settings-section-title" data-i18n="section_notifications">Notificaciones</p>
 
     <div class="setting-row">
       <div class="setting-row-left">
         <span class="setting-icon">🔔</span>
-        <label>Notificaciones push</label>
+        <label data-i18n="label_push_notif">Notificaciones push</label>
       </div>
       <label class="toggle">
         <input type="checkbox" id="notifToggle" checked>
@@ -71,12 +82,12 @@
     </div>
 
     <!-- VEHÍCULO -->
-    <p class="settings-section-title">Mi Vehículo</p>
+    <p class="settings-section-title" data-i18n="section_vehicle">Mi Vehículo</p>
 
     <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
       <div class="setting-row-left">
         <span class="setting-icon">🚗</span>
-        <label>Tipo</label>
+        <label data-i18n="label_type">Tipo</label>
       </div>
       <select id="vehiculoTipo" style="width:100%;">
         <option value="coche">🚗 Coche</option>
@@ -88,7 +99,7 @@
     <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:8px;" id="placas-row">
       <div class="setting-row-left">
         <span class="setting-icon">🪧</span>
-        <label>Placas</label>
+        <label data-i18n="label_plates">Placas</label>
       </div>
       <input type="text" id="vehPlacas" placeholder="Número de placas" style="width:100%;">
     </div>
@@ -96,7 +107,7 @@
     <div class="setting-row">
       <div class="setting-row-left">
         <span class="setting-icon">♿</span>
-        <label>Tengo discapacidad</label>
+        <label data-i18n="label_disability_s">Tengo discapacidad</label>
       </div>
       <label class="toggle">
         <input type="checkbox" id="discapToggle">
@@ -107,8 +118,8 @@
     <button class="main-btn" id="save-btn" onclick="guardarCambios()" style="margin-top:20px;">Guardar cambios</button>
 
     <!-- CUENTA -->
-    <p class="settings-section-title" style="margin-top:24px;">Cuenta</p>
-    <button class="danger-btn" onclick="logout()">Cerrar sesión</button>
+    <p class="settings-section-title" data-i18n="section_account" style="margin-top:24px;">Cuenta</p>
+    <button class="danger-btn" id="logout-btn" onclick="logout()">Cerrar sesión</button>
 
   </div>
 </div>

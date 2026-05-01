@@ -3,8 +3,46 @@ import {
   onAuthStateChanged, signOut,
   doc, getDoc, updateDoc
 } from './firebase_config.js';
+import { translations, getLang, t } from './i18n.js';
 
 let currentUser = null;
+
+// Apply all translatable text on the settings page
+function applyTranslations() {
+  const lang = getLang();
+  const T = translations[lang];
+
+  document.querySelector('h1').textContent                = T.settings_title;
+  document.querySelector('[data-i18n="section_appearance"]').textContent   = T.section_appearance;
+  document.querySelector('[data-i18n="label_dark_mode"]').textContent      = T.label_dark_mode;
+  document.querySelector('[data-i18n="label_font_size"]').textContent      = T.label_font_size;
+  document.querySelector('[data-i18n="section_notifications"]').textContent = T.section_notifications;
+  document.querySelector('[data-i18n="label_push_notif"]').textContent     = T.label_push_notif;
+  document.querySelector('[data-i18n="section_vehicle"]').textContent      = T.section_vehicle;
+  document.querySelector('[data-i18n="label_type"]').textContent           = T.label_type;
+  document.querySelector('[data-i18n="label_plates"]').textContent         = T.label_plates;
+  document.querySelector('[data-i18n="label_disability_s"]').textContent   = T.label_disability_s;
+  document.querySelector('[data-i18n="section_account"]').textContent      = T.section_account;
+  document.getElementById('save-btn').textContent                          = T.btn_save;
+  document.getElementById('logout-btn').textContent                        = T.btn_logout;
+
+  // Font size options
+  const fs = document.getElementById('fontSize');
+  fs.options[0].text = T.font_small;
+  fs.options[1].text = T.font_medium;
+  fs.options[2].text = T.font_large;
+
+  // Vehicle options
+  const vt = document.getElementById('vehiculoTipo');
+  vt.options[0].text = T.vehicle_car;
+  vt.options[1].text = T.vehicle_moto;
+  vt.options[2].text = T.vehicle_bike;
+
+  // Plates placeholder
+  document.getElementById('vehPlacas').placeholder = T.label_plates;
+
+  document.documentElement.lang = lang;
+}
 
 onAuthStateChanged(auth, async (user) => {
   const loading = document.getElementById('loading-screen');
@@ -16,22 +54,17 @@ onAuthStateChanged(auth, async (user) => {
 
   currentUser = user;
 
-  // Load profile
+  // Load profile from Firestore
   const snap = await getDoc(doc(db, 'usuarios', user.uid));
   if (snap.exists()) {
     const data = snap.data();
-
-    document.getElementById('profile-name').textContent = data.nombre || user.email;
-    document.getElementById('profile-id').textContent   = `ID: ${data.idInstitucional || '—'}`;
-    document.getElementById('avatar-letter').textContent = (data.nombre || 'U')[0].toUpperCase();
-
-    // Vehicle
+    document.getElementById('profile-name').textContent    = data.nombre || user.email;
+    document.getElementById('profile-id').textContent      = `ID: ${data.idInstitucional || '—'}`;
+    document.getElementById('avatar-letter').textContent   = (data.nombre || 'U')[0].toUpperCase();
     const vehSelect = document.getElementById('vehiculoTipo');
     if (vehSelect) vehSelect.value = data.vehiculo || 'coche';
     const placas = document.getElementById('vehPlacas');
     if (placas) placas.value = data.placas || '';
-
-    // Discapacidad
     const discap = document.getElementById('discapToggle');
     if (discap) discap.checked = data.discapacidad || false;
   }
@@ -47,21 +80,29 @@ onAuthStateChanged(auth, async (user) => {
   // Font size
   const font = localStorage.getItem('fontSize') || 'medium';
   const fontSelect = document.getElementById('fontSize');
-  if (fontSelect) {
-    fontSelect.value = font;
-    applyFontSize(font);
-  }
+  if (fontSelect) { fontSelect.value = font; applyFontSize(font); }
 
-  // Events
+  // Language
+  const langSelect = document.getElementById('langSelect');
+  if (langSelect) langSelect.value = getLang();
+
+  // Apply translations after loading all values
+  applyTranslations();
+
+  // --- Event listeners ---
   darkToggle?.addEventListener('change', function () {
-    const val = this.checked ? 'dark' : 'light';
-    localStorage.setItem('theme', val);
+    localStorage.setItem('theme', this.checked ? 'dark' : 'light');
     document.body.classList.toggle('dark-mode', this.checked);
   });
 
   fontSelect?.addEventListener('change', function () {
     localStorage.setItem('fontSize', this.value);
     applyFontSize(this.value);
+  });
+
+  langSelect?.addEventListener('change', function () {
+    localStorage.setItem('lang', this.value);
+    applyTranslations();
   });
 
   document.getElementById('vehiculoTipo')?.addEventListener('change', function () {
@@ -79,32 +120,27 @@ function applyFontSize(size) {
 }
 
 window.guardarCambios = async function () {
-  const btn    = document.getElementById('save-btn');
-  btn.innerHTML = '<span class="btn-spinner"></span>Guardando...';
+  const btn = document.getElementById('save-btn');
+  btn.innerHTML = `<span class="btn-spinner"></span>${t('saving')}`;
   btn.disabled  = true;
 
   try {
-    const vehiculo = document.getElementById('vehiculoTipo').value;
-    const placas   = document.getElementById('vehPlacas').value.trim();
-    const discap   = document.getElementById('discapToggle').checked;
-
     await updateDoc(doc(db, 'usuarios', currentUser.uid), {
-      vehiculo,
-      placas,
-      discapacidad: discap
+      vehiculo:     document.getElementById('vehiculoTipo').value,
+      placas:       document.getElementById('vehPlacas').value.trim(),
+      discapacidad: document.getElementById('discapToggle').checked,
     });
-
-    btn.innerHTML = '✅ Guardado';
-    setTimeout(() => { btn.innerHTML = 'Guardar cambios'; btn.disabled = false; }, 2000);
+    btn.textContent = t('save_ok');
+    setTimeout(() => { btn.textContent = t('btn_save'); btn.disabled = false; }, 2000);
   } catch (e) {
     console.error(e);
-    btn.innerHTML = '❌ Error';
-    btn.disabled  = false;
+    btn.textContent = t('save_err');
+    btn.disabled = false;
   }
 };
 
 window.logout = async function () {
-  if (!confirm('¿Cerrar sesión?')) return;
+  if (!confirm(t('confirm_logout'))) return;
   await signOut(auth);
   window.location.href = 'index.html';
 };

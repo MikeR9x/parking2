@@ -138,34 +138,41 @@
 
 <!-- ═══════════════ MODAL: SOPORTE ═══════════════ -->
 <div id="modal-soporte" class="modal-overlay" style="display:none;">
-  <div class="modal-content">
+  <div class="modal-content" style="max-height:90vh;overflow-y:auto;">
     <div class="modal-handle"></div>
-    <h2 class="modal-title">Centro de Soporte</h2>
+    <h2 class="modal-title" id="soporte-title">Centro de Soporte</h2>
+
     <div class="tabs" style="margin-top:14px;">
       <button id="tabReglas" class="active" onclick="switchSoporte('reglas')">📋 Reglas</button>
       <button id="tabReporte" onclick="switchSoporte('reporte')">🚨 Reportar</button>
+      <button id="tabTutorial" onclick="switchSoporte('tutorial')">🎓 Tutorial</button>
     </div>
+
+    <!-- REGLAS -->
     <div id="seccion-reglas">
-      <ul class="rules-list">
-        <li>⏱ Tienes <strong>15 minutos</strong> para llegar a tu lugar tras reservar. Si no llegas, se libera automáticamente.</li>
-        <li>♿ Respeta los cajones azules exclusivos para personas con discapacidad.</li>
-        <li>🏍️ Los cajones morados son exclusivos para motocicletas.</li>
-        <li>🚲 Los cajones verdes agua son exclusivos para bicicletas.</li>
-        <li>📱 Muestra el código QR al vigilante al entrar.</li>
-        <li>❌ Cancelar tu reserva libera el lugar para otros usuarios.</li>
-      </ul>
+      <ul class="rules-list" id="rules-list"></ul>
     </div>
+
+    <!-- REPORTE -->
     <div id="seccion-reporte" class="hidden">
-      <select id="tipoReporte" style="margin-top:10px;">
+      <select id="tipoReporte" style="margin-top:10px;width:100%;padding:12px;">
         <option value="ocupado">Lugar ocupado por otro vehículo</option>
         <option value="error">Error en la aplicación</option>
         <option value="otro">Otro problema</option>
       </select>
-      <textarea id="descReporte" placeholder="Describe el problema con detalle..." rows="4" style="margin-top:8px;resize:none;"></textarea>
-      <button class="main-btn" onclick="enviarReporte()" style="margin-top:8px;">Enviar Reporte</button>
+      <textarea id="descReporte" placeholder="Describe el problema con detalle..." rows="4"
+        style="margin-top:12px;resize:none;width:100%;"></textarea>
+      <button class="main-btn" id="send-report-btn" onclick="enviarReporte()" style="margin-top:12px;">Enviar Reporte</button>
     </div>
+
+    <!-- TUTORIAL -->
+    <div id="seccion-tutorial" class="hidden">
+      <div class="tutorial-container" id="tutorial-steps"></div>
+    </div>
+
     <div class="modal-actions" style="margin-top:16px;">
-      <button class="secondary-btn" onclick="document.getElementById('modal-soporte').style.display='none'">Cerrar</button>
+      <button class="secondary-btn" id="soporte-close-btn"
+        onclick="document.getElementById('modal-soporte').style.display='none'">Cerrar</button>
     </div>
   </div>
 </div>

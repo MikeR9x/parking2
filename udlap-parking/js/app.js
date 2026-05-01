@@ -5,6 +5,7 @@ import {
   collection, addDoc, getDocs, query, where,
   onSnapshot, serverTimestamp, orderBy
 } from './firebase_config.js';
+import { t } from './i18n.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // STATE
@@ -67,6 +68,9 @@ onAuthStateChanged(auth, async (user) => {
 
     // Apply theme
     cargarTema();
+
+    // Apply language translations
+    applyHomeTranslations();
 
     // Check if user has an active reservation
     await checkActiveReservation();
@@ -249,7 +253,7 @@ function renderZona(zona) {
         } else {
           // Check: does user have a discapacidad mismatch?
           if (discap.includes(idCajon) && !userProfile?.discapacidad) {
-            mostrarNotificacion('♿ Este cajón es exclusivo para personas con discapacidad.');
+            mostrarNotificacion(t('notif_disabled_only'));
             return;
           }
           abrirModal(currentZonaId, idCajon, zona.nombre, discap, motos, bicicletas);
@@ -274,16 +278,16 @@ function renderZona(zona) {
 function abrirModal(idZona, idCajon, nombreZona, discap, motos, bicicletas) {
   // If user already has an active reservation
   if (userProfile?.reservaActiva) {
-    mostrarNotificacion('⚠️ Ya tienes una reservación activa. Cancélala primero.');
+    mostrarNotificacion(t('notif_already_res'));
     return;
   }
 
   currentCajonId = idCajon;
 
-  let tipo = '🚗 Normal';
-  if (discap.includes(idCajon))     tipo = '♿ Discapacidad';
-  if (motos.includes(idCajon))      tipo = '🏍️ Motocicleta';
-  if (bicicletas.includes(idCajon)) tipo = '🚲 Bicicleta';
+  let tipo = t('spot_type_normal');
+  if (discap.includes(idCajon))     tipo = t('spot_type_disabled');
+  if (motos.includes(idCajon))      tipo = t('spot_type_moto');
+  if (bicicletas.includes(idCajon)) tipo = t('spot_type_bike');
 
   document.getElementById('modal-zona-nombre').textContent = nombreZona;
   document.getElementById('modal-cajon-numero').textContent = idCajon;
@@ -312,8 +316,8 @@ window.confirmarReserva = async function () {
     // Double-check availability
     const cajonObj = cajones.find(c => c.id === currentCajonId);
     if (!cajonObj || cajonObj.estado !== 'libre') {
-      mostrarNotificacion('❌ Ese cajón ya fue tomado. Elige otro.');
-      btn.innerHTML = 'Confirmar Reservación';
+      mostrarNotificacion(t('notif_spot_taken'));
+      btn.textContent = t('btn_confirm');
       btn.disabled  = false;
       cerrarModal();
       return;
@@ -363,7 +367,7 @@ window.confirmarReserva = async function () {
     mostrarNotificacion('❌ Error al reservar. Intenta de nuevo.');
   }
 
-  btn.innerHTML = 'Confirmar Reservación';
+  btn.textContent = t('btn_confirm');
   btn.disabled  = false;
 };
 
@@ -413,12 +417,12 @@ function iniciarTemporizador(segundos) {
     const badgeTimer = document.getElementById('active-res-timer');
     if (badgeTimer) badgeTimer.textContent = str;
 
-    if (tiempo === 120) mostrarNotificacion('⏳ ¡Solo quedan 2 minutos para llegar!');
+    if (tiempo === 120) mostrarNotificacion(t('notif_2min'));
 
     if (tiempo <= 0) {
       clearInterval(countdownTimer);
       await liberarLugar(currentZonaId, currentCajonId, true);
-      mostrarNotificacion('❌ Tiempo agotado. Tu lugar fue liberado.');
+      mostrarNotificacion(t('notif_expired'));
       cerrarModal();
       ocultarBadgeActivo();
     }
@@ -531,10 +535,10 @@ async function liberarLugar(zonaId, cajonId, esAutomatico = false) {
 // CANCEL ACTIVE RESERVATION
 // ═══════════════════════════════════════════════════════════════════════════
 window.cancelarReservacionActual = async function () {
-  if (!confirm('¿Confirmas cancelar tu reservación? El lugar quedará disponible para otros.')) return;
+  if (!confirm(t('confirm_cancel_res'))) return;
 
   await liberarLugar(currentZonaId, currentCajonId, false);
-  mostrarNotificacion('✅ Reservación cancelada.');
+  mostrarNotificacion(t('notif_cancelled'));
   cerrarModal();
 };
 
@@ -558,7 +562,7 @@ function ocultarBadgeActivo() {
 // ═══════════════════════════════════════════════════════════════════════════
 window.verReservaciones = async function () {
   const lista = document.getElementById('lista-reservas');
-  lista.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">Cargando...</p>';
+  lista.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:20px;">${t('loading_history')}</p>`;
   document.getElementById('modal-historial').style.display = 'flex';
 
   try {
@@ -574,8 +578,8 @@ window.verReservaciones = async function () {
       lista.innerHTML = `
         <div class="empty-state">
           <div class="empty-icon">🅿️</div>
-          <div class="empty-title">Sin reservaciones</div>
-          <div class="empty-desc">Tus reservaciones aparecerán aquí</div>
+          <div class="empty-title">${t('empty_history')}</div>
+          <div class="empty-desc">${t('empty_history_desc')}</div>
         </div>`;
       return;
     }
@@ -600,12 +604,12 @@ window.verReservaciones = async function () {
 
   } catch (err) {
     console.error(err);
-    lista.innerHTML = '<p style="text-align:center;color:var(--red-occupied);">Error al cargar historial.</p>';
+    lista.innerHTML = `<p style="text-align:center;color:var(--red-occupied);">${t('err_history')}</p>`;
   }
 };
 
 window.borrarHistorial = async function () {
-  if (!confirm('¿Borrar el historial de reservaciones? (Solo las canceladas/expiradas)')) return;
+  if (!confirm(t('confirm_clear'))) return;
 
   try {
     const q = query(
@@ -616,7 +620,7 @@ window.borrarHistorial = async function () {
     const snap = await getDocs(q);
     for (const d of snap.docs) await deleteDoc(d.ref);
     await verReservaciones();
-    mostrarNotificacion('🗑 Historial borrado.');
+    mostrarNotificacion(t('notif_cleared'));
   } catch (e) {
     console.error(e);
   }
@@ -631,18 +635,19 @@ window.abrirSoporte = function () {
 };
 
 window.switchSoporte = function (seccion) {
-  const tReglas  = document.getElementById('tabReglas');
-  const tReporte = document.getElementById('tabReporte');
-  const sReglas  = document.getElementById('seccion-reglas');
-  const sReporte = document.getElementById('seccion-reporte');
+  const tabs = ['tabReglas', 'tabReporte', 'tabTutorial'];
+  const secciones = ['seccion-reglas', 'seccion-reporte', 'seccion-tutorial'];
+  const map = { reglas: 0, reporte: 1, tutorial: 2 };
+  const idx = map[seccion] ?? 0;
 
-  if (seccion === 'reglas') {
-    tReglas.classList.add('active');    tReporte.classList.remove('active');
-    sReglas.classList.remove('hidden'); sReporte.classList.add('hidden');
-  } else {
-    tReporte.classList.add('active');    tReglas.classList.remove('active');
-    sReporte.classList.remove('hidden'); sReglas.classList.add('hidden');
-  }
+  tabs.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', i === idx);
+  });
+  secciones.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', i !== idx);
+  });
 };
 
 window.enviarReporte = async function () {
@@ -663,9 +668,9 @@ window.enviarReporte = async function () {
     });
     document.getElementById('descReporte').value = '';
     document.getElementById('modal-soporte').style.display = 'none';
-    mostrarNotificacion('✅ Reporte enviado. ¡Gracias!');
+    mostrarNotificacion(t('notif_report_ok'));
   } catch (e) {
-    mostrarNotificacion('❌ Error al enviar reporte.');
+    mostrarNotificacion(t('notif_report_err'));
   }
 };
 
@@ -690,4 +695,118 @@ window.cerrarModal = function () {
 function cargarTema() {
   const theme = localStorage.getItem('theme') || 'light';
   document.body.classList.toggle('dark-mode', theme === 'dark');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HOME PAGE TRANSLATIONS
+// ═══════════════════════════════════════════════════════════════════════════
+function applyHomeTranslations() {
+  const el = (id) => document.getElementById(id);
+  const qs = (sel) => document.querySelector(sel);
+
+  const mapHint = qs('.map-hint');
+  if (mapHint) mapHint.textContent = t('map_hint');
+
+  const sectionMap = qs('.section-label');
+  if (sectionMap) sectionMap.textContent = t('section_map');
+
+  const realtimeEl = el('realtime-indicator');
+  if (realtimeEl) realtimeEl.textContent = t('realtime');
+
+  const statFree = qs('#stats-row .stat-pill.green .lbl');
+  if (statFree) statFree.textContent = t('stat_free');
+
+  const statOcc = qs('#stats-row .stat-pill.red .lbl');
+  if (statOcc) statOcc.textContent = t('stat_occupied');
+
+  const placeholder = el('zona-placeholder');
+  if (placeholder) placeholder.innerHTML = `<div style="font-size:36px;margin-bottom:10px;">📍</div>${t('placeholder_map')}`;
+
+  // Modal - reserve
+  const modalTitle = qs('#vista-confirmacion .modal-title');
+  if (modalTitle) modalTitle.textContent = t('modal_reserve_title');
+  const modalSub = qs('#vista-confirmacion .modal-subtitle');
+  if (modalSub) modalSub.textContent = t('modal_reserve_sub');
+  const infoWarning = qs('.info-warning');
+  if (infoWarning) infoWarning.textContent = t('info_warning');
+  const confirmBtn = el('confirm-btn');
+  if (confirmBtn) confirmBtn.textContent = t('btn_confirm');
+
+  // Modal - QR
+  const qrTitle = qs('#vista-qr .modal-title');
+  if (qrTitle) qrTitle.textContent = t('qr_title');
+  const timerLabel = qs('.timer-label');
+  if (timerLabel) timerLabel.textContent = t('timer_label');
+  const btnCancelRes = qs('#vista-qr .danger-btn');
+  if (btnCancelRes) btnCancelRes.textContent = t('btn_cancel_res');
+  const btnClose = qs('#vista-qr .secondary-btn');
+  if (btnClose) btnClose.textContent = t('btn_close');
+
+  // Support modal
+  const suppTitle = el('soporte-title');
+  if (suppTitle) suppTitle.textContent = t('support_title');
+  const tabRules = el('tabReglas');
+  if (tabRules) tabRules.textContent = t('tab_rules');
+  const tabReport = el('tabReporte');
+  if (tabReport) tabReport.textContent = t('tab_report');
+  const tabTutorial = el('tabTutorial');
+  if (tabTutorial) tabTutorial.textContent = t('tab_tutorial');
+
+  // Rules list (dynamic)
+  const rulesList = el('rules-list');
+  if (rulesList) {
+    rulesList.innerHTML = t('rules').map(r => `<li>${r}</li>`).join('');
+  }
+
+  // Tutorial steps (dynamic)
+  const tutorialContainer = el('tutorial-steps');
+  if (tutorialContainer) {
+    const steps = t('tutorial_steps') || [];
+    tutorialContainer.innerHTML = steps.map((step, i) => `
+      <div class="tutorial-step" style="animation-delay:${i * 0.05}s">
+        <div class="step-number">${i + 1}</div>
+        <div class="step-content">
+          <div class="step-title">${step.title}</div>
+          <div class="step-desc">${step.desc}</div>
+          ${step.note ? `<div class="step-note">${step.note}</div>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  const reportPlaceholder = el('descReporte');
+  if (reportPlaceholder) reportPlaceholder.placeholder = t('report_desc_placeholder');
+  const tipoReporte = el('tipoReporte');
+  if (tipoReporte) {
+    tipoReporte.options[0].text = t('report_type_occupied');
+    tipoReporte.options[1].text = t('report_type_error');
+    tipoReporte.options[2].text = t('report_type_other');
+  }
+  const sendReportBtn = el('send-report-btn');
+  if (sendReportBtn) sendReportBtn.textContent = t('btn_send_report');
+  const soporteCloseBtn = el('soporte-close-btn');
+  if (soporteCloseBtn) soporteCloseBtn.textContent = t('btn_close');
+
+  // History modal
+  const histTitle = qs('#modal-historial .modal-title');
+  if (histTitle) histTitle.textContent = t('history_title');
+  const histSub = qs('#modal-historial .modal-subtitle');
+  if (histSub) histSub.textContent = t('history_subtitle');
+  const clearBtn = qs('#modal-historial .danger-btn');
+  if (clearBtn) clearBtn.textContent = t('btn_clear_history');
+
+  // Legend
+  const legendItems = document.querySelectorAll('.legend-item');
+  if (legendItems.length >= 5) {
+    legendItems[0].lastChild.textContent = ` ${t('legend_free')}`;
+    legendItems[1].lastChild.textContent = ` ${t('legend_occupied')}`;
+    legendItems[2].lastChild.textContent = ` ${t('legend_mine')}`;
+  }
+
+  // Active badge
+  const activeBadgeText = qs('.active-res-badge .badge-text');
+  if (activeBadgeText && activeBadgeText.textContent.includes('Reservación')) {
+    activeBadgeText.textContent = t('active_res');
+  }
+
+  document.documentElement.lang = localStorage.getItem('lang') || 'es';
 }
